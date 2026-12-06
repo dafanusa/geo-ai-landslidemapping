@@ -1,0 +1,19 @@
+# Dependensi ter-pin untuk Python 3.11 & Streamlit Community Cloud (CPU-only, tanpa paket GPU)
+# tensorflow-cpu==2.21.0 menyertakan Keras 3 yang kompatibel dengan format model .keras (UNet_Landslide)
+streamlit==1.61.1
+tensorflow-cpu==2.21.0
+numpy==2.2.6
+pillow==12.0.0
+rasterio==1.4.4
+affine==3.0.1
+geopandas==1.1.4
+shapely==2.1.2
+pyproj==3.7.1
+scikit-image==0.25.2
+folium==0.20.0
+streamlit-folium==0.26.2
+plotly==6.9.0
+pandas==2.3.3
+scipy==1.15.3
+fpdf2==2.8.9
+matplotlib==3.10.8

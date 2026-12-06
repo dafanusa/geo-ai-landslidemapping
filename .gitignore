@@ -1,0 +1,33 @@
+# Dataset penuh & DEM mentah tidak di-commit ke GitHub / Streamlit Community Cloud
+Dataset Longsor/
+Dataset Longsor
+Dataset Longsor/DEMNAS/
+sample_data/dem/
+DEMNAS/
+cache/
+citra_asli_palu/
+citra_palu_petobo/
+
+# Artefak Python & editor
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
+
+# Tidak dibutuhkan untuk deploy Streamlit Cloud
+Models/unet_aug_last.keras
+Models/unet_aug_final.keras
+Longsor_ML_FIXXX.ipynb
+demo_georef/
+
+# Tidak dibutuhkan untuk deploy Streamlit Cloud
+Models/unet_aug_last.keras
+Models/unet_aug_final.keras
+Longsor_ML_FIXXX.ipynb
+demo_georef/

@@ -1,0 +1,75 @@
+{
+  "region": "Lombok",
+  "bounds_wgs84": [
+    [
+      -8.54267550066885,
+      116.16294248603099
+    ],
+    [
+      -8.234241904910107,
+      116.6274509133785
+    ]
+  ],
+  "transform": [
+    0.0003870903561229255,
+    0.0,
+    116.16294248603099,
+    0.0,
+    -0.00038699321927069353,
+    -8.234241904910107
+  ],
+  "shape": [
+    797,
+    1200
+  ],
+  "zonal_stats": {
+    "utm_crs": "EPSG:32750",
+    "resolusi_m": 42.66955086731436,
+    "luas_total_km2": 1013.6494479295206,
+    "elev_min_m": -3.230961561203003,
+    "elev_mean_m": 1159.29296875,
+    "elev_max_m": 3630.349365234375,
+    "slope_mean_deg": 15.975988388061523,
+    "slope_max_deg": 70.46769714355469,
+    "kelas_lereng": [
+      {
+        "kelas": "0-8\u00b0",
+        "keterangan": "Datar\u2013Landai",
+        "warna": "#D8EAD2",
+        "persen": 27.351416013607814,
+        "luas_km2": 277.2474774228421
+      },
+      {
+        "kelas": "8-15\u00b0",
+        "keterangan": "Agak Curam",
+        "warna": "#F9E79F",
+        "persen": 27.052712312232483,
+        "luas_km2": 274.219669002906
+      },
+      {
+        "kelas": "15-25\u00b0",
+        "keterangan": "Curam",
+        "warna": "#F5B971",
+        "persen": 26.321489962082772,
+        "luas_km2": 266.8076376874762
+      },
+      {
+        "kelas": "25-45\u00b0",
+        "keterangan": "Sangat Curam",
+        "warna": "#E07A5F",
+        "persen": 17.42055074280767,
+        "luas_km2": 176.58331643075198
+      },
+      {
+        "kelas": ">45\u00b0",
+        "keterangan": "Terjal",
+        "warna": "#9B2226",
+        "persen": 1.8538309692692627,
+        "luas_km2": 18.791347385544363
+      }
+    ]
+  },
+  "source_files": [
+    "lombok_dem.tif"
+  ]
+}

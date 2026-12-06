@@ -1,0 +1,75 @@
+{
+  "region": "Palu",
+  "bounds_wgs84": [
+    [
+      -1.4760690307617188,
+      119.73291015625
+    ],
+    [
+      -0.6096853637695312,
+      120.12493896484375
+    ]
+  ],
+  "transform": [
+    0.0007219683399516575,
+    0.0,
+    119.73291015625,
+    0.0,
+    -0.0007219863891601563,
+    -0.6096853637695312
+  ],
+  "shape": [
+    1200,
+    543
+  ],
+  "zonal_stats": {
+    "utm_crs": "EPSG:32750",
+    "resolusi_m": 79.99567075244676,
+    "luas_total_km2": 2703.892930696893,
+    "elev_min_m": -3.2054386138916016,
+    "elev_mean_m": 705.6629028320312,
+    "elev_max_m": 2312.853515625,
+    "slope_mean_deg": 15.67977237701416,
+    "slope_max_deg": 52.52981948852539,
+    "kelas_lereng": [
+      {
+        "kelas": "0-8\u00b0",
+        "keterangan": "Datar\u2013Landai",
+        "warna": "#D8EAD2",
+        "persen": 30.900837575645696,
+        "luas_km2": 835.5255627340132
+      },
+      {
+        "kelas": "8-15\u00b0",
+        "keterangan": "Agak Curam",
+        "warna": "#F9E79F",
+        "persen": 15.642003270781414,
+        "luas_km2": 422.94302065803544
+      },
+      {
+        "kelas": "15-25\u00b0",
+        "keterangan": "Curam",
+        "warna": "#F5B971",
+        "persen": 30.495421616031088,
+        "luas_km2": 824.5635492620769
+      },
+      {
+        "kelas": "25-45\u00b0",
+        "keterangan": "Sangat Curam",
+        "warna": "#E07A5F",
+        "persen": 22.93475714092997,
+        "luas_km2": 620.1312770061064
+      },
+      {
+        "kelas": ">45\u00b0",
+        "keterangan": "Terjal",
+        "warna": "#9B2226",
+        "persen": 0.026980396611830194,
+        "luas_km2": 0.7295210366612607
+      }
+    ]
+  },
+  "source_files": [
+    "palu_dem.tif"
+  ]
+}

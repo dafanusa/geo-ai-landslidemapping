@@ -1,0 +1,7 @@
+Metrik,Nilai
+Precision,0.7264
+Recall,0.6858
+F1-score,0.7055
+IoU,0.5450
+Dice,0.7055
+Pixel Accuracy,0.9877
