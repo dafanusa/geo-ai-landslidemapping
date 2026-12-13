@@ -23,11 +23,4 @@ Thumbs.db
 # Tidak dibutuhkan untuk deploy Streamlit Cloud
 Models/unet_aug_last.keras
 Models/unet_aug_final.keras
-Longsor_ML_FIXXX.ipynb
-demo_georef/
-
-# Tidak dibutuhkan untuk deploy Streamlit Cloud
-Models/unet_aug_last.keras
-Models/unet_aug_final.keras
-Longsor_ML_FIXXX.ipynb
 demo_georef/
