@@ -8,9 +8,9 @@ from core.config import IMG_SIZE, MODEL_FILENAME, TRAINING_DATASET_INFO
 from core.ui import render_disclaimer, render_metric_card, render_page_header
 
 render_page_header(
-    "Tentang Model & Dataset",
-    "Dokumentasi teknis mengenai arsitektur model, fungsi loss, data latih, serta batasan penggunaan sistem.",
-    badge="Dokumentasi Teknis",
+    "Tentang Geo-AI Landslide Mapping",
+    "Penelitian ini menguji kemampuan U-Net dalam mengenali dan memetakan area longsor pada citra Lombok dan Palu.",
+    badge="Model dan dataset",
 )
 
 # Ringkasan singkat parameter faktual

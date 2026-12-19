@@ -72,75 +72,21 @@ def _cached_contours(
 
 
 def _collect_uploaded_records() -> list[dict[str, Any]]:
-    """Kumpulkan seluruh hasil deteksi aktif dari Deteksi Tunggal dan Batch Upload."""
-    records: list[dict[str, Any]] = []
-    seen_names: set[str] = set()
-
-    single = st.session_state.get("single_result")
-    if single is not None and single.get("mask") is not None:
-        fname = str(single.get("filename", "Deteksi Tunggal"))
-        records.append(
-            {
-                "id": f"single::{fname}",
-                "filename": fname,
-                "source": "Deteksi Tunggal",
-                "mask": single["mask"],
-                "stats": single.get("stats") or {},
-                "georef": single.get("georef")
-                or {
-                    "status": "georeferenced"
-                    if (single.get("geo_meta") or {}).get("is_georeferenced")
-                    else "none",
-                    "crs": (single.get("geo_meta") or {}).get("crs"),
-                    "bounds_wgs84": (
-                        (
-                            single["geo_meta"]["bounds_wgs84"][0][1],
-                            single["geo_meta"]["bounds_wgs84"][0][0],
-                            single["geo_meta"]["bounds_wgs84"][1][1],
-                            single["geo_meta"]["bounds_wgs84"][1][0],
-                        )
-                        if (single.get("geo_meta") or {}).get("bounds_wgs84")
-                        else None
-                    ),
-                    "simulasi": False,
-                    "keterangan": "Hasil deteksi tunggal.",
-                },
-                "orig_hw": single.get("orig_hw") or single["mask"].shape,
-            }
-        )
-        seen_names.add(fname)
-
-    batch_state = st.session_state.get("batch_results")
-    if batch_state is not None and batch_state.get("items"):
-        for idx, it in enumerate(batch_state["items"]):
-            fname = str(it.get("filename", f"berkas_{idx}"))
-            key_id = f"batch::{idx}::{fname}"
-            if it.get("status") != "Berhasil":
-                records.append(
-                    {
-                        "id": key_id,
-                        "filename": fname,
-                        "source": "Batch Upload",
-                        "mask": None,
-                        "stats": {},
-                        "georef": it.get("georef")
-                        or {"status": "invalid", "keterangan": it.get("error", "Gagal diproses.")},
-                        "orig_hw": None,
-                    }
-                )
-            else:
-                records.append(
-                    {
-                        "id": key_id,
-                        "filename": fname,
-                        "source": "Batch Upload",
-                        "mask": it.get("mask"),
-                        "stats": it.get("stats") or {},
-                        "georef": it.get("georef") or {"status": "none", "keterangan": "Tanpa koordinat."},
-                        "orig_hw": it.get("orig_hw") or (it["mask"].shape if it.get("mask") is not None else None),
-                    }
-                )
-    return records
+    """Tampilkan hanya citra dari unggahan aktif, termasuk status citra yang gagal."""
+    items = st.session_state.get("detection_results", [])
+    source = "Deteksi tunggal" if len(items) == 1 else "Deteksi beberapa citra"
+    return [
+        {
+            "id": f"deteksi::{idx}::{item['filename']}",
+            "filename": item["filename"],
+            "source": source,
+            "mask": item.get("mask"),
+            "stats": item.get("stats", {}),
+            "georef": item["georef"],
+            "orig_hw": item.get("orig_hw"),
+        }
+        for idx, item in enumerate(items)
+    ]
 
 
 render_page_header(
@@ -214,9 +160,9 @@ none_records = [r for r in all_records if (r["georef"].get("status") == "none" a
 user_none_coords: dict[str, dict[str, Any]] = st.session_state.get("user_none_coords", {})
 
 # ---------------------------------------------------------------------
-# 2. Kontrol Sidebar: Daftar File (tampil/sembunyi) & Kontrol Terrain
+# 2. Pengaturan Peta: Daftar File (tampil/sembunyi) & Kontrol Terrain
 # ---------------------------------------------------------------------
-with st.sidebar:
+with st.expander("Pengaturan Peta dan Layer", icon=":material/layers:"):
     st.subheader("Daftar File di Peta")
     mappable_candidates: list[dict[str, Any]] = []
     unmappable_rows: list[dict[str, str]] = []
@@ -262,7 +208,7 @@ with st.sidebar:
             if chk:
                 visible_ids.add(mc["id"])
 
-    st.markdown("---")
+    st.divider()
     st.subheader("Kontrol Peta & Terrain")
     click_modes = []
     if has_terrain:
@@ -288,10 +234,11 @@ with st.sidebar:
 
     if has_terrain:
         st.markdown("**Transparansi Layer**")
-        elev_op = st.slider("Elevasi", 0.0, 1.0, 0.70, 0.05)
-        hs_op = st.slider("Hillshade", 0.0, 1.0, 0.45, 0.05)
-        slope_op = st.slider("Kemiringan Lereng", 0.0, 1.0, 0.65, 0.05)
-        susc_op = st.slider("Zona Kerawanan", 0.0, 1.0, 0.60, 0.05)
+        left, right = st.columns(2, gap="medium")
+        elev_op = left.slider("Elevasi", 0.0, 1.0, 0.70, 0.05)
+        hs_op = right.slider("Hillshade", 0.0, 1.0, 0.45, 0.05)
+        slope_op = left.slider("Kemiringan Lereng", 0.0, 1.0, 0.65, 0.05)
+        susc_op = right.slider("Zona Kerawanan", 0.0, 1.0, 0.60, 0.05)
         contour_interval = st.select_slider(
             "Interval Kontur (m)",
             options=[50, 100, 150, 200, 250],
@@ -399,7 +346,8 @@ for dw in dup_warnings:
 # ---------------------------------------------------------------------
 # 4. Tombol Zoom Wilayah + Peta 650 px + Legenda Layer di Sebelah Peta
 # ---------------------------------------------------------------------
-z1, z2, z3, z4 = st.columns([1.0, 1.0, 1.0, 1.5], gap="small")
+show_profile_reset = has_terrain and interaction_mode == "Profil Elevasi (2 Titik)"
+z1, z2, z3, *profile_controls = st.columns(4 if show_profile_reset else 3, gap="small")
 with z1:
     if st.button(
         "Zoom ke Lombok",
@@ -431,8 +379,8 @@ with z2:
 with z3:
     if st.button("Reset Tampilan Peta", type="secondary", width="stretch"):
         st.session_state["map_fit_bounds"] = None
-with z4:
-    if has_terrain and interaction_mode == "Profil Elevasi (2 Titik)":
+if show_profile_reset:
+    with profile_controls[0]:
         pts = st.session_state.get("profile_pts", [])
         if st.button(f"Reset Titik Profil ({len(pts)}/2)", type="secondary", width="stretch"):
             st.session_state["profile_pts"] = []
@@ -650,7 +598,7 @@ if none_records:
     ):
         st.caption(
             "Berkas berstatus 'Tanpa koordinat' tidak memiliki lokasi bawaan. Anda dapat mengunggah CSV "
-            "(kolom: nama_file, lat, lon) atau menggunakan mode klik peta 'Tandai Posisi Perkiraan' di sidebar. "
+            "(kolom: nama_file, lat, lon) atau menggunakan mode klik peta 'Tandai Posisi Perkiraan' di Pengaturan Peta dan Layer. "
             "Semua koordinat yang ditambahkan akan diberi label 'posisi perkiraan' dan divalidasi terhadap poligon wilayah studi."
         )
         c_dl, c_up, c_clr = st.columns([1.2, 2.0, 0.9], gap="medium")
@@ -658,6 +606,7 @@ if none_records:
             tpl = generate_coord_csv_template([r["filename"] for r in none_records])
             st.download_button(
                 "Unduh Template CSV",
+                on_click="ignore",
                 data=tpl,
                 file_name="template_koordinat_perkiraan.csv",
                 mime="text/csv",
@@ -878,6 +827,7 @@ if has_terrain:
         with dl_c1:
             st.download_button(
                 "Unduh CSV Statistik Zonal",
+                on_click="ignore",
                 data=zonal_csv,
                 file_name="statistik_zonal_terrain.csv",
                 mime="text/csv",
@@ -891,6 +841,7 @@ if has_terrain:
                     with g1:
                         st.download_button(
                             f"GeoTIFF Slope ({reg})",
+                            on_click="ignore",
                             data=export_terrain_geotiff_bytes(tdata["slope_4326"], tdata["transform"]),
                             file_name=f"{reg.lower()}_slope_4326.tif",
                             mime="image/tiff",
@@ -900,6 +851,7 @@ if has_terrain:
                     with g2:
                         st.download_button(
                             f"GeoTIFF Hillshade ({reg})",
+                            on_click="ignore",
                             data=export_terrain_geotiff_bytes(tdata["hillshade_4326"], tdata["transform"]),
                             file_name=f"{reg.lower()}_hillshade_4326.tif",
                             mime="image/tiff",

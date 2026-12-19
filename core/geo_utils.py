@@ -884,5 +884,5 @@ def build_interactive_map(
 
     # Mini-map & kontrol layer
     MiniMap(toggle_display=True, position="bottomright").add_to(fmap)
-    folium.LayerControl(collapsed=False).add_to(fmap)
+    folium.LayerControl(collapsed=True).add_to(fmap)
     return fmap

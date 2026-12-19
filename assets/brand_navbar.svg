@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="48" viewBox="0 0 192 48" fill="none">
+  <title>Geo-AI Landslide Mapping</title>
+  <g stroke="#F4D77D" stroke-linejoin="round" stroke-width="2.2">
+    <path d="M2 34 18 6l10 17 5-9 12 20H2Z"/>
+    <path d="M10 34 18 20l8 14M26 34l7-12 7 12"/>
+  </g>
+  <circle cx="34" cy="7" r="3.4" fill="#F4D77D"/>
+  <path d="m3 39 20 5 21-5" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+  <g font-family="Inter, Arial, sans-serif">
+    <text x="57" y="24" font-size="24" font-weight="700" fill="#fff">Geo-AI</text>
+    <text x="58" y="40" font-size="10" letter-spacing="1.1" font-weight="600" fill="#F4D77D">LANDSLIDE MAPPING</text>
+  </g>
+</svg>

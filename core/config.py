@@ -9,6 +9,8 @@ BASE_DIR: Path = Path(__file__).resolve().parent.parent
 
 # Identitas aplikasi dan konstanta model
 APP_TITLE: str = "Geo-AI Landslide Mapping"
+DEVELOPERS = ("Rizqullah Atsir Dafa Childyasa Nusa", "Ayesha Fahrelia Ningrum")
+INSTITUTION = "Universitas Muhammadiyah Malang"
 APP_SUBTITLE: str = "Segmentasi area longsor dari citra satelit/udara berbasis U-Net"
 MODEL_FILENAME: str = "unet_aug_best.keras"
 METRICS_FILENAME: str = "unet_aug_metrics.csv"
@@ -37,16 +39,19 @@ TRAINING_DATASET_INFO: dict[str, str | int] = {
     "split_ratio": "70% latih / 15% validasi / 15% uji",
 }
 
-# Palet warna biru navy modern (elegan, kontras jelas, tanpa warna mencolok berlebihan)
+# Palet antarmuka dan warna semantik peta
 PALETTE: dict[str, str | float] = {
     "bg_primary": "#F8FAFC",
     "bg_card": "#FFFFFF",
-    "bg_secondary": "#EFF4FB",
+    "bg_secondary": "#F8FAFC",
     "navy_dark": "#0F172A",
     "navy_mid": "#1E293B",
     "text_primary": "#0F172A",
     "text_secondary": "#475569",
-    "border": "#DCE4F0",
+    "border": "#E2E8F0",
+    "gold": "#D4AF37",
+    "gold_light": "#F4D77D",
+    "gold_hover": "#B89428",
     "accent": "#1E3A8A",
     "accent_hover": "#172554",
     "accent_light": "#DBEAFE",

@@ -28,7 +28,7 @@ render_page_header(
 )
 
 # 1. Metrik evaluasi test (models/unet_aug_metrics.csv)
-st.subheader("Metrik Evaluasi Data Test")
+st.subheader("Metrik pada Data Uji")
 metrics_df = load_eval_metrics(get_metrics_csv_path())
 
 if metrics_df is None or metrics_df.empty:
@@ -51,7 +51,7 @@ else:
 st.markdown("<hr/>", unsafe_allow_html=True)
 
 # 2. Riwayat pelatihan (models/training_history_aug.csv)
-st.subheader("Grafik Riwayat Pelatihan (Training vs Validation)")
+st.subheader("Riwayat Pelatihan dan Validasi")
 history_df = load_training_history(get_history_csv_path())
 
 if history_df is None or history_df.empty:
@@ -69,7 +69,7 @@ else:
                     y=history_df[train_col],
                     mode="lines+markers",
                     name=f"Training ({train_col})",
-                    line=dict(color=str(PALETTE["chart_gray"]), width=2),
+                    line=dict(color=str(PALETTE["navy_dark"]), width=2),
                     marker=dict(size=5),
                 )
             )
@@ -80,7 +80,7 @@ else:
                         y=history_df[val_col],
                         mode="lines+markers",
                         name=f"Validation ({val_col})",
-                        line=dict(color=str(PALETTE["accent"]), width=2.4),
+                        line=dict(color=str(PALETTE["gold_hover"]), width=2.4),
                         marker=dict(size=5),
                     )
                 )

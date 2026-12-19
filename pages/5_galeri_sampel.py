@@ -101,10 +101,10 @@ test_split_path = get_test_split_path()
 test_split_pairs = _load_test_split_lookup(str(test_split_path) if test_split_path else None)
 has_test_split = len(test_split_pairs) > 0
 
-with st.sidebar:
-    st.subheader("Kontrol Galeri")
-    selected_region = st.selectbox("Wilayah Sampel", options=available_regions, index=0)
-    threshold = st.slider(
+with st.container(border=True):
+    region, sensitivity = st.columns(2, gap="medium")
+    selected_region = region.selectbox("Wilayah Sampel", options=available_regions, index=0)
+    threshold = sensitivity.slider(
         "Threshold Prediksi",
         min_value=MIN_THRESHOLD,
         max_value=MAX_THRESHOLD,
@@ -119,20 +119,21 @@ idx_key = f"gallery_idx_{selected_region}"
 if idx_key not in st.session_state or st.session_state[idx_key] >= total_files:
     st.session_state[idx_key] = 0
 
-ctrl1, ctrl2 = st.columns([4, 1], gap="medium")
+ctrl1, ctrl2 = st.columns([3, 1], gap="medium", vertical_alignment="center")
 with ctrl2:
-    st.markdown("<div style='height:1.55rem;'></div>", unsafe_allow_html=True)
-    if st.button("Acak Sampel", type="secondary", width="stretch"):
-        if total_files > 1:
-            choices = [i for i in range(total_files) if i != st.session_state[idx_key]]
-            st.session_state[idx_key] = random.choice(choices)
+    if st.button("Acak Sampel", type="secondary", width="stretch", disabled=total_files == 1):
+        choices = [i for i in range(total_files) if i != st.session_state[idx_key]]
+        st.session_state[idx_key] = random.choice(choices)
         st.rerun()
 
-with ctrl1:
-    sample_idx = st.slider(
+if total_files == 1:
+    sample_idx = 0
+    ctrl1.caption(f"Satu sampel tersedia untuk {selected_region}.")
+else:
+    sample_idx = ctrl1.slider(
         f"Pilih Indeks Sampel ({selected_region} — total {total_files} citra)",
         min_value=0,
-        max_value=max(0, total_files - 1),
+        max_value=total_files - 1,
         key=idx_key,
     )
 
@@ -183,7 +184,8 @@ gt_mask = _load_ground_truth_mask(mask_path) if mask_path is not None else None
 gt_img = create_mask_image(gt_mask) if gt_mask is not None else None
 
 # Tampilkan 4 panel utama
-p1, p2, p3, p4 = st.columns(4, gap="medium")
+with st.container(key="gallery"):
+    p1, p2, p3, p4 = st.columns(4, gap="medium")
 with p1:
     st.markdown("**Citra Asli**")
     st.image(orig_img, width="stretch")

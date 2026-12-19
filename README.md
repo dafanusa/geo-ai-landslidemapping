@@ -4,13 +4,15 @@ Aplikasi web berbasis **Streamlit** untuk mendeteksi indikasi area longsor dari 
 
 ## Fitur Utama
 
-1. **Beranda:** Ringkasan sistem, alur penggunaan 3 langkah, metrik evaluasi data uji (dibaca langsung dari CSV), serta disclaimer penggunaan.
-2. **Deteksi Tunggal:** Unggah 1 citra (`JPG`, `PNG`, `TIF`, `TIFF` maks. 20 MB), atur *threshold* (`0.10–0.90`), resolusi piksel (`m/piksel`), dan wilayah target; tampilkan 4 panel (citra asli, mask, overlay merah transparan 45%, heatmap probabilitas), statistik (persentase, piksel, luas ha, jumlah blob), serta unduhan PNG dan laporan PDF.
-3. **Batch Upload:** Analisis hingga 30 citra sekaligus dengan *progress bar*, isolasi error per berkas, tabel hasil interaktif, grafik batang Plotly, galeri overlay + expander detail, serta ekspor CSV, ZIP, dan PDF gabungan.
-4. **Peta Interaktif & Analisis Terrain:** Peta Folium (`650 px`) dengan basemap citra satelit (`Esri World Imagery`), layer terrain DEM opsional (Elevasi, Hillshade, Kemiringan Lereng 5 kelas, Zona Kerawanan indikatif berbasis lereng, Kontur elevasi), batas wilayah studi (`Lombokt.shp` dan `Palu.shp`), klik titik & profil elevasi 2 titik (Plotly), statistik zonal per wilayah (`km²` di UTM), overlay spasial hasil deteksi bergeoreferensi terhadap kelas lereng, tabel koordinat manual batch + CSV, dan marker cluster.
-5. **Galeri Sampel:** Eksplorasi sampel dataset (`Dataset Longsor/` lokal atau fallback otomatis `sample_data/` di cloud) beserta ground truth, prediksi model, overlay, Dice, IoU, peta kesalahan TP/FP/FN/TN, dan penanda `Data Test` bila `test_split.csv` tersedia.
-6. **Evaluasi Model:** Menampilkan metrik evaluasi dari `unet_aug_metrics.csv`, grafik pelatihan (`training_history_aug.csv`), dan penjelasan ringkas tiap metrik.
-7. **Tentang:** Dokumentasi arsitektur U-Net, fungsi loss (`BCE + Dice`), dataset CAS, split data `70/15/15`, dan keterbatasan model.
+1. **Beranda:** Ringkasan sistem, alur penggunaan 4 langkah, metrik evaluasi data uji (dibaca langsung dari CSV), serta disclaimer penggunaan.
+2. **Deteksi** menerima 1–30 citra JPG, PNG, atau TIFF sekaligus (maksimal 20 MB per citra). Unggah berkas koordinat dengan nama dasar yang sama di area unggah yang sama. Berkas pendamping tidak dihitung sebagai citra. Pengaturan ambang probabilitas, resolusi piksel, dan wilayah berlaku untuk seluruh pilihan.
+   - Satu citra menampilkan pratinjau. Klik **Proses Citra** untuk melihat citra asli, mask, overlay, heatmap, statistik, dan unduhan hasil.
+   - Beberapa citra menampilkan daftar berkas. Klik **Proses N Citra** untuk melihat progres, status masing-masing berkas, grafik perbandingan, galeri hasil, dan unduhan CSV, ZIP, serta PDF gabungan.
+   - Perubahan daftar unggahan mengosongkan hasil sebelumnya di halaman Deteksi dan Peta Interaktif.
+3. **Peta Interaktif & Analisis Terrain:** Peta Folium (`650 px`) dengan basemap citra satelit (`Esri World Imagery`), layer terrain DEM opsional (Elevasi, Hillshade, Kemiringan Lereng 5 kelas, Zona Kerawanan indikatif berbasis lereng, Kontur elevasi), batas wilayah studi (`Lombokt.shp` dan `Palu.shp`), klik titik & profil elevasi 2 titik (Plotly), statistik zonal per wilayah (`km²` di UTM), overlay spasial hasil deteksi bergeoreferensi terhadap kelas lereng, tabel koordinat manual batch + CSV, dan marker cluster.
+4. **Galeri Sampel:** Eksplorasi sampel dataset (`Dataset Longsor/` lokal atau fallback otomatis `sample_data/` di cloud) beserta ground truth, prediksi model, overlay, Dice, IoU, peta kesalahan TP/FP/FN/TN, dan penanda `Data Test` bila `test_split.csv` tersedia.
+5. **Evaluasi Model:** Menampilkan metrik evaluasi dari `unet_aug_metrics.csv`, grafik pelatihan (`training_history_aug.csv`), dan penjelasan ringkas tiap metrik.
+6. **Tentang:** Dokumentasi arsitektur U-Net, fungsi loss (`BCE + Dice`), dataset CAS, split data `70/15/15`, dan keterbatasan model.
 
 ## Struktur Proyek
 
@@ -21,6 +23,7 @@ website_machinelearning/
 │   └── config.toml               # Tema light minimalis & maxUploadSize
 ├── core/
 │   ├── config.py                 # Konstanta, palet warna, path toleran huruf/spasi
+│   ├── detection_views.py        # Hasil deteksi tunggal dan gabungan beserta ekspor
 │   ├── inference.py              # Load model, validasi citra, inferensi, visualisasi
 │   ├── metrics.py                # Parser fleksibel CSV metrik & riwayat training
 │   ├── geo_utils.py              # Shapefile, GeoTIFF bounds, koordinat manual, Folium
@@ -28,8 +31,7 @@ website_machinelearning/
 │   └── ui.py                     # CSS minimalis, kartu metrik, disclaimer, helper Plotly
 ├── pages/
 │   ├── 1_beranda.py
-│   ├── 2_deteksi_tunggal.py
-│   ├── 3_batch_upload.py
+│   ├── 2_deteksi.py
 │   ├── 4_peta_interaktif.py
 │   ├── 5_galeri_sampel.py
 │   ├── 6_evaluasi_model.py
@@ -78,7 +80,7 @@ Jika data DEM maupun cache-nya belum tersedia, halaman Peta Interaktif tetap ber
 
 ### Deteksi Otomatis Georeferensi & Arti Status
 
-Setiap citra yang diunggah di halaman **Deteksi Tunggal** maupun **Batch Upload** diperiksa metadata lokasinya oleh `core/geo_check.py` (mendukung GeoTIFF, world file `.tfw/.tifw/.wld + .prj`, GCP/RPC, dan EXIF GPS):
+Setiap citra yang diunggah di halaman **Deteksi** diperiksa metadata lokasinya oleh `core/geo_check.py` (mendukung GeoTIFF, world file `.tfw/.tifw/.wld + .prj`, GCP/RPC, dan EXIF GPS):
 
 | Status | Lencana UI | Arti & Perilaku di Peta / Ekspor |
 | :--- | :--- | :--- |
