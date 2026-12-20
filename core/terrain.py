@@ -9,7 +9,6 @@ from typing import Any
 
 from affine import Affine
 import geopandas as gpd
-from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 import pandas as pd
 from PIL import Image
@@ -22,7 +21,6 @@ from rasterio.merge import merge as rasterio_merge
 from rasterio.transform import from_bounds, rowcol, xy as transform_xy
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import calculate_default_transform, reproject, transform_bounds
-from scipy.ndimage import distance_transform_edt
 from shapely.geometry import LineString, Point, box
 from skimage.measure import find_contours
 import streamlit as st
@@ -46,12 +44,6 @@ SUSCEPTIBILITY_CLASSES: list[tuple[float, float, str, str]] = [
     (15.0, 25.0, "Sedang (15-25°)", "#FCD34D"),
     (25.0, float("inf"), "Tinggi (>25°)", "#F87171"),
 ]
-
-# Colormap elevasi: hijau -> krem -> cokelat -> putih
-_ELEV_CMAP = LinearSegmentedColormap.from_list(
-    "dem_elev",
-    ["#2E6F40", "#7FA979", "#E9E2C8", "#A67C52", "#6F4E37", "#FFFFFF"],
-)
 
 
 def _hex_to_rgba(hex_color: str, alpha: int = 230) -> tuple[int, int, int, int]:
@@ -79,6 +71,8 @@ def _fill_nan_nearest(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         return np.zeros_like(arr, dtype=np.float32), valid
     if valid.all():
         return arr.astype(np.float32), valid
+    from scipy.ndimage import distance_transform_edt
+
     _, indices = distance_transform_edt(~valid, return_indices=True)
     filled = arr[tuple(indices)].astype(np.float32)
     return filled, valid
@@ -369,13 +363,18 @@ def render_terrain_pngs(
     elev_max: float,
 ) -> dict[str, bytes]:
     """Render raster elevasi, hillshade, kelas lereng, dan zona kerawanan sederhana menjadi RGBA PNG."""
+    from matplotlib.colors import LinearSegmentedColormap
+
     h, w = elev_4326.shape
     valid = np.isfinite(elev_4326)
 
     # 1. Elevasi (hijau-krem-cokelat-putih)
     span = max(elev_max - elev_min, 1e-3)
     norm_e = np.clip((np.where(valid, elev_4326, elev_min) - elev_min) / span, 0.0, 1.0)
-    rgba_e = (_ELEV_CMAP(norm_e) * 255.0).astype(np.uint8)
+    cmap = LinearSegmentedColormap.from_list(
+        "dem_elev", ["#2E6F40", "#7FA979", "#E9E2C8", "#A67C52", "#6F4E37", "#FFFFFF"]
+    )
+    rgba_e = (cmap(norm_e) * 255.0).astype(np.uint8)
     rgba_e[..., 3] = np.where(valid, 230, 0).astype(np.uint8)
 
     # 2. Hillshade (skala abu-abu relief bayangan)

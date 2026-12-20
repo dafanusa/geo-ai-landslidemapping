@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -45,7 +46,8 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
     )
 
     # Empat panel visualisasi (grid 2x2)
-    heatmap_bytes = create_heatmap_bytes(prob_orig)
+    if "heatmap" not in result:
+        result["heatmap"] = create_heatmap_bytes(prob_orig)
 
     row1_col1, row1_col2 = st.columns(2, gap="medium")
     with row1_col1:
@@ -61,7 +63,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
         st.image(overlay_img, width="stretch")
     with row2_col2:
         st.markdown("**4. Heatmap Probabilitas Sigmoid**")
-        st.image(heatmap_bytes, width="stretch")
+        st.image(result["heatmap"], width="stretch")
 
     # Kartu statistik
     st.subheader("Statistik Deteksi")
@@ -88,11 +90,10 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
     # Ekspor Raster, Poligon Vektor, & Laporan PDF
     st.subheader("Ekspor Raster & Laporan")
     stem = Path(filename).stem
-    overlay_png = image_to_png_bytes(overlay_img)
-    mask_png = image_to_png_bytes(mask_img)
     study_gdf, _ = load_study_areas_gdf()
 
-    pdf_buf = generate_single_report_pdf(
+    make_pdf = partial(
+        generate_single_report_pdf,
         filename=filename,
         orig_img=orig_img,
         prob=prob_orig,
@@ -110,7 +111,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
         st.download_button(
             label="Unduh Overlay (PNG)",
             on_click="ignore",
-            data=overlay_png,
+            data=partial(image_to_png_bytes, overlay_img),
             file_name=f"{stem}_overlay.png",
             mime="image/png",
             type="secondary",
@@ -120,7 +121,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
         st.download_button(
             label="Unduh Mask (PNG)",
             on_click="ignore",
-            data=mask_png,
+            data=partial(image_to_png_bytes, mask_img),
             file_name=f"{stem}_mask.png",
             mime="image/png",
             type="secondary",
@@ -130,7 +131,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
         st.download_button(
             label="Unduh Laporan (PDF)",
             on_click="ignore",
-            data=pdf_buf.getvalue(),
+            data=make_pdf,
             file_name=f"laporan_{stem}.pdf",
             mime="application/pdf",
             type="primary",
@@ -157,7 +158,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
                 st.download_button(
                     "Unduh GeoJSON",
                     on_click="ignore",
-                    data=export_polygons_geojson_bytes(poly_gdf, is_wgs84=True),
+                    data=partial(export_polygons_geojson_bytes, poly_gdf, is_wgs84=True),
                     file_name=f"{stem}_longsor.geojson",
                     mime="application/geo+json",
                     type="secondary",
@@ -167,7 +168,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
                 st.download_button(
                     "Unduh Shapefile (ZIP)",
                     on_click="ignore",
-                    data=export_polygons_shapefile_zip_bytes(poly_gdf, stem=stem, is_wgs84=True),
+                    data=partial(export_polygons_shapefile_zip_bytes, poly_gdf, stem=stem, is_wgs84=True),
                     file_name=f"{stem}_shapefile.zip",
                     mime="application/zip",
                     type="secondary",
@@ -177,7 +178,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
                 st.download_button(
                     "Unduh KML",
                     on_click="ignore",
-                    data=export_polygons_kml_bytes(poly_gdf, title=filename),
+                    data=partial(export_polygons_kml_bytes, poly_gdf, title=filename),
                     file_name=f"{stem}_longsor.kml",
                     mime="application/vnd.google-earth.kml+xml",
                     type="secondary",
@@ -187,7 +188,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
                 st.download_button(
                     "Unduh CSV Atribut",
                     on_click="ignore",
-                    data=export_polygons_csv_bytes(poly_gdf),
+                    data=partial(export_polygons_csv_bytes, poly_gdf),
                     file_name=f"{stem}_poligon_atribut.csv",
                     mime="text/csv",
                     type="secondary",
@@ -203,7 +204,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
                 st.download_button(
                     "Unduh GeoJSON (Piksel)",
                     on_click="ignore",
-                    data=export_polygons_geojson_bytes(poly_gdf, is_wgs84=False),
+                    data=partial(export_polygons_geojson_bytes, poly_gdf, is_wgs84=False),
                     file_name=f"{stem}_piksel.geojson",
                     mime="application/geo+json",
                     type="secondary",
@@ -213,7 +214,7 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
                 st.download_button(
                     "Unduh Shapefile (Piksel ZIP)",
                     on_click="ignore",
-                    data=export_polygons_shapefile_zip_bytes(poly_gdf, stem=stem, is_wgs84=False),
+                    data=partial(export_polygons_shapefile_zip_bytes, poly_gdf, stem=stem, is_wgs84=False),
                     file_name=f"{stem}_piksel_shapefile.zip",
                     mime="application/zip",
                     type="secondary",
@@ -223,12 +224,24 @@ def render_single_result(result: dict[str, Any], threshold: float, region: str) 
                 st.download_button(
                     "Unduh CSV Atribut (Piksel)",
                     on_click="ignore",
-                    data=export_polygons_csv_bytes(poly_gdf),
+                    data=partial(export_polygons_csv_bytes, poly_gdf),
                     file_name=f"{stem}_piksel_atribut.csv",
                     mime="text/csv",
                     type="secondary",
                     width="stretch",
                 )
+
+
+def _batch_zip(csv_bytes: bytes, georef_rows: list[dict], ok_items: list[dict]) -> bytes:
+    zip_buf = io.BytesIO()
+    with zipfile.ZipFile(zip_buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("ringkasan_batch.csv", csv_bytes)
+        zf.writestr("status_georeferensi.csv", pd.DataFrame(georef_rows).to_csv(index=False).encode("utf-8-sig"))
+        for it in ok_items:
+            stem = Path(it["filename"]).stem
+            zf.writestr(f"mask/{stem}_mask.png", image_to_png_bytes(it["mask_img"]))
+            zf.writestr(f"overlay/{stem}_overlay.png", image_to_png_bytes(it["overlay_img"]))
+    return zip_buf.getvalue()
 
 
 def render_batch_results(
@@ -369,7 +382,9 @@ def render_batch_results(
                         caption=f"{it['filename']} — {it['stats']['landslide_pct']:.2f}% ({it['stats']['blob_count']} blob)",
                         width="stretch",
                     )
-                    with st.expander(f"Detail: {it['filename']}", expanded=False):
+                    with st.expander(f"Detail: {it['filename']}", on_change="rerun") as detail:
+                        if not detail.open:
+                            continue
                         render_georef_panel(it["georef"])
                         d1, d2 = st.columns(2)
                         with d1:
@@ -389,19 +404,11 @@ def render_batch_results(
     st.subheader("Unduh Hasil Batch")
     csv_bytes = summary_df.to_csv(index=False).encode("utf-8-sig")
 
-    zip_buf = io.BytesIO()
-    with zipfile.ZipFile(zip_buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("ringkasan_batch.csv", csv_bytes)
-        zf.writestr("status_georeferensi.csv", pd.DataFrame(georef_rows).to_csv(index=False).encode("utf-8-sig"))
-        for it in ok_items:
-            stem = Path(it["filename"]).stem
-            zf.writestr(f"mask/{stem}_mask.png", image_to_png_bytes(it["mask_img"]))
-            zf.writestr(f"overlay/{stem}_overlay.png", image_to_png_bytes(it["overlay_img"]))
-    zip_buf.seek(0)
-
+    make_zip = partial(_batch_zip, csv_bytes, georef_rows, [item.copy() for item in ok_items])
     study_gdf, _ = load_study_areas_gdf()
-    pdf_buf = generate_batch_report_pdf(
-        results=items,
+    make_pdf = partial(
+        generate_batch_report_pdf,
+        results=[item.copy() for item in items],
         threshold=threshold,
         px_size=px_size_input if px_size_input > 0 else None,
         region=region,
@@ -423,7 +430,7 @@ def render_batch_results(
         st.download_button(
             "Unduh Mask & Overlay (ZIP)",
             on_click="ignore",
-            data=zip_buf.getvalue(),
+            data=make_zip,
             file_name="hasil_batch_longsor.zip",
             mime="application/zip",
             type="secondary",
@@ -433,7 +440,7 @@ def render_batch_results(
         st.download_button(
             "Unduh Laporan Gabungan (PDF)",
             on_click="ignore",
-            data=pdf_buf.getvalue(),
+            data=make_pdf,
             file_name="laporan_batch_longsor.pdf",
             mime="application/pdf",
             type="primary",

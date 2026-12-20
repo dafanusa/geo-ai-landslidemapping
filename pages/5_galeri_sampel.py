@@ -22,6 +22,7 @@ from core.config import (
     get_test_split_path,
     is_image_file,
 )
+from core.gallery import sample_prediction
 from core.inference import (
     compute_sample_metrics,
     create_error_map_image,
@@ -29,7 +30,6 @@ from core.inference import (
     create_overlay_image,
     load_model_safe,
     predict_prob,
-    resize_prob,
     to_mask,
 )
 from core.ui import render_metric_card, render_page_header
@@ -156,26 +156,23 @@ else:
         "Catatan: Berkas test_split.csv tidak tersedia sehingga sampel yang ditampilkan belum tentu murni data test."
     )
 
-model, model_err = load_model_safe()
-if model_err or model is None:
-    st.error(model_err or "Model U-Net gagal dimuat.")
-    st.stop()
-
 with Image.open(img_path) as im_raw:
     orig_img = im_raw.convert("RGB")
 orig_hw = (orig_img.height, orig_img.width)
 
-# Cache probabilitas mentah di session_state agar perubahan threshold terasa instan
-cache_key = f"{selected_region}::{img_path.name}"
-if st.session_state.get("gallery_cached_key") != cache_key:
+prob_256 = sample_prediction(orig_img)
+if prob_256 is None:
     with st.spinner("Menjalankan prediksi U-Net pada sampel..."):
-        prob_256 = predict_prob(orig_img, model=model, resize_to_original=False)
-        prob_orig = resize_prob(prob_256, orig_hw)
-    st.session_state["gallery_cached_key"] = cache_key
-    st.session_state["gallery_prob_256"] = prob_256
-    st.session_state["gallery_prob_orig"] = prob_orig
+        model, model_err = load_model_safe()
+        if model_err or model is None:
+            st.error(model_err or "Model U-Net gagal dimuat.")
+            st.stop()
+        cache_key = (img_path, img_path.stat().st_mtime_ns, id(model))
+        if st.session_state.get("gallery_cached_key") != cache_key:
+            st.session_state["gallery_prob_256"] = predict_prob(orig_img, model=model, resize_to_original=False)
+            st.session_state["gallery_cached_key"] = cache_key
+        prob_256 = st.session_state["gallery_prob_256"]
 
-prob_256 = st.session_state["gallery_prob_256"]
 pred_mask = to_mask(prob_256, thr=threshold, output_shape=orig_hw)
 pred_img = create_mask_image(pred_mask)
 overlay_img = create_overlay_image(orig_img, pred_mask)

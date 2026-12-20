@@ -64,6 +64,8 @@ python scripts/make_sample_data.py
 
 Skrip ini mengambil ~10 pasang `img/`, `label/`, dan `mask/` per wilayah (`Lombok` dan `palu`) dari partisi *test* (`test_split.csv`) beserta berkas shapefile `study areas shp/` ke dalam `sample_data/`. Folder penuh `Dataset Longsor/` sudah dikecualikan di `.gitignore` agar tidak ter-commit ke GitHub.
 
+Galeri memakai probabilitas U-Net dari `sample_data/predictions.npz` jika model dan input sampel cocok. Setelah mengganti model atau sampel, jalankan `python scripts/make_gallery_cache.py` untuk memperbarui berkas ini. Sampel yang belum tersimpan tetap diproses langsung oleh model. Perubahan threshold memakai probabilitas yang sama.
+
 ### Menyiapkan Layer Terrain DEM (Opsional)
 
 Layer terrain pada **Peta Interaktif** berdiri sendiri sebagai konteks spasial (model U-Net tidak memakai DEM sebagai input):

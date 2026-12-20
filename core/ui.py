@@ -5,10 +5,12 @@ from __future__ import annotations
 import html
 from base64 import b64encode
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import plotly.graph_objects as go
 import streamlit as st
+
+if TYPE_CHECKING:
+    import plotly.graph_objects as go
 
 from core.config import (
     APP_TITLE,

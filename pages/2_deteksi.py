@@ -17,9 +17,6 @@ from core.config import (
     REGION_OPTIONS,
     THRESHOLD_STEP,
 )
-from core.detection_views import render_batch_results, render_single_result
-from core.geo_check import inspect_georef
-from core.geo_utils import load_study_areas_gdf
 from core.inference import (
     compute_stats,
     create_mask_image,
@@ -42,6 +39,9 @@ def clear_detection() -> None:
 
 
 def analyze_images(images, companions, preview=None) -> list[dict[str, Any]]:
+    from core.geo_check import inspect_georef
+    from core.geo_utils import load_study_areas_gdf
+
     model, error = load_model_safe()
     if model is None:
         st.error(error or "Model U-Net belum tersedia.")
@@ -89,9 +89,12 @@ def update_visuals(item: dict[str, Any], threshold: float, resolution: float) ->
     """Hitung ulang mask dan statistik dari probabilitas tanpa inferensi ulang."""
     georef = item["georef"]
     px_size = resolution or (georef.get("pixel_size_m") if georef["status"] == "georeferenced" else None)
+    if item.get("visual_params") == (threshold, px_size):
+        return
     mask = to_mask(item["prob_256"], thr=threshold, output_shape=item["orig_hw"])
     stats = compute_stats(mask, px_size=px_size)
     item.update(
+        visual_params=(threshold, px_size),
         px_size=px_size,
         mask=mask,
         stats=stats,
@@ -197,6 +200,8 @@ elif count and not results:
             st.session_state["detection_results"] = results
 
 if results:
+    from core.detection_views import render_batch_results, render_single_result
+
     if not uploads:
         st.subheader("Hasil analisis terakhir")
         st.button("Hapus hasil", on_click=clear_detection)

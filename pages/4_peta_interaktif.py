@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-import importlib
-import inspect
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -12,17 +11,6 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from streamlit_folium import st_folium
-
-import core.config as _cfg_mod
-import core.geo_utils as _geo_mod
-import core.terrain as _terrain_mod
-
-# Pastikan modul helper yang ter-cache di sesi Streamlit hot-reload ikut diperbarui
-if "terrain_map" not in inspect.signature(_geo_mod.build_interactive_map).parameters or "georef_overlays" not in inspect.signature(_geo_mod.build_interactive_map).parameters:
-    importlib.reload(_cfg_mod)
-    importlib.reload(_geo_mod)
-    importlib.reload(_terrain_mod)
 
 from core.config import (
     PALETTE,
@@ -30,32 +18,42 @@ from core.config import (
     get_dem_cache_dir,
     get_dem_dir,
 )
-from core.geo_export import extract_detection_polygons
-from core.geo_utils import (
-    DUPLICATE_LOCATION_WARNING,
-    generate_coord_csv_template,
-    get_region_geometries_and_centroids,
-    load_study_areas_gdf,
-    parse_coord_csv,
-    build_interactive_map,
-    validate_point_in_region,
-)
-from core.terrain import (
-    SLOPE_CLASSES,
-    SUSCEPTIBILITY_CLASSES,
-    compute_detection_slope_overlay,
-    compute_elevation_profile,
-    export_terrain_geotiff_bytes,
-    extract_contours_geojson,
-    load_all_terrain_data,
-    sample_terrain_at_point,
-)
 from core.ui import (
     apply_minimal_plotly_layout,
     render_disclaimer,
     render_metric_card,
     render_page_header,
 )
+
+render_page_header(
+    "Peta Interaktif & Analisis Terrain",
+    "Pemetaan otomatis citra bergeoreferensi dan titik EXIF GPS, dilengkapi konteks layer terrain DEM dan statistik zonal.",
+    badge="Pemetaan Geospasial & Terrain",
+)
+
+# Tampilkan judul segera saat pustaka geospasial pertama kali dimuat.
+with st.spinner("Menyiapkan peta interaktif..."):
+    from streamlit_folium import st_folium
+    from core.geo_export import extract_detection_polygons
+    from core.geo_utils import (
+        DUPLICATE_LOCATION_WARNING,
+        generate_coord_csv_template,
+        get_region_geometries_and_centroids,
+        load_study_areas_gdf,
+        parse_coord_csv,
+        build_interactive_map,
+        validate_point_in_region,
+    )
+    from core.terrain import (
+        SLOPE_CLASSES,
+        SUSCEPTIBILITY_CLASSES,
+        compute_detection_slope_overlay,
+        compute_elevation_profile,
+        export_terrain_geotiff_bytes,
+        extract_contours_geojson,
+        load_all_terrain_data,
+        sample_terrain_at_point,
+    )
 
 
 @st.cache_data(show_spinner=False)
@@ -88,12 +86,6 @@ def _collect_uploaded_records() -> list[dict[str, Any]]:
         for idx, item in enumerate(items)
     ]
 
-
-render_page_header(
-    "Peta Interaktif & Analisis Terrain",
-    "Pemetaan otomatis citra bergeoreferensi dan titik EXIF GPS, dilengkapi konteks layer terrain DEM dan statistik zonal.",
-    badge="Pemetaan Geospasial & Terrain",
-)
 
 # Catatan wajib mengenai peran DEM vs model U-Net
 st.markdown(
@@ -547,6 +539,8 @@ with map_col:
     need_clicks = has_terrain or (interaction_mode == "Tandai Posisi Perkiraan (File Tanpa Koordinat)")
     map_state = st_folium(
         fmap,
+        # streamlit-folium 0.26.2 sudah merender peta tanpa perlu render awal seluruh Figure.
+        render=False,
         height=650,
         use_container_width=True,
         returned_objects=["last_clicked"] if need_clicks else [],
@@ -842,7 +836,7 @@ if has_terrain:
                         st.download_button(
                             f"GeoTIFF Slope ({reg})",
                             on_click="ignore",
-                            data=export_terrain_geotiff_bytes(tdata["slope_4326"], tdata["transform"]),
+                            data=partial(export_terrain_geotiff_bytes, tdata["slope_4326"], tdata["transform"]),
                             file_name=f"{reg.lower()}_slope_4326.tif",
                             mime="image/tiff",
                             type="secondary",
@@ -852,7 +846,7 @@ if has_terrain:
                         st.download_button(
                             f"GeoTIFF Hillshade ({reg})",
                             on_click="ignore",
-                            data=export_terrain_geotiff_bytes(tdata["hillshade_4326"], tdata["transform"]),
+                            data=partial(export_terrain_geotiff_bytes, tdata["hillshade_4326"], tdata["transform"]),
                             file_name=f"{reg.lower()}_hillshade_4326.tif",
                             mime="image/tiff",
                             type="secondary",

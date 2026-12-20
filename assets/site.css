@@ -176,7 +176,12 @@ header[data-testid="stHeader"] {
 .section-head .eyebrow { justify-content: center; color: var(--ochre); }
 .stApp .section-head h2 { margin-top: 10px; }
 .stApp .section-head p { margin-top: 12px; }
-.stApp .st-key-features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px; }
+.stApp .st-key-features {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    align-items: stretch;
+    gap: 22px;
+}
 .st-key-features [class*="st-key-feature-"] {
     height: 100%;
     justify-content: space-between;

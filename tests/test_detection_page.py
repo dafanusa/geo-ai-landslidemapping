@@ -41,6 +41,11 @@ def test_upload_mode_tracks_images_and_resets_previous_results(monkeypatch):
     page.button[0].click().run()
     assert not page.exception
     assert page.session_state["detection_results"][0]["status"] == "Berhasil"
+    mask = page.session_state["detection_results"][0]["mask"]
+    page.run()
+    assert page.session_state["detection_results"][0]["mask"] is mask
+    page.slider[0].set_value(0.75).run()
+    assert page.session_state["detection_results"][0]["mask"] is not mask
 
     page.file_uploader[0].set_value([first, coords, second]).run()
     assert page.button[0].label == "Proses 2 Citra"

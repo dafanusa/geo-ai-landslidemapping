@@ -7,18 +7,8 @@ import warnings
 from pathlib import Path
 from typing import Any
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
-import rasterio
-from rasterio.errors import NotGeoreferencedWarning
-from rasterio.io import MemoryFile
-from rasterio.transform import Affine
-from rasterio.warp import transform_bounds
-from scipy import ndimage
 import streamlit as st
 
 from core.config import (
@@ -34,12 +24,6 @@ from core.config import (
 _RESAMPLE_BILINEAR = getattr(Image, "Resampling", Image).BILINEAR
 _RESAMPLE_NEAREST = getattr(Image, "Resampling", Image).NEAREST
 
-# Colormap sederhana dan tenang dari abu-abu muda ke merah deteksi #E5484D
-_HEATMAP_CMAP = LinearSegmentedColormap.from_list(
-    "minimal_landslide",
-    ["#F7F8FA", "#FCD34D", "#F97316", "#E5484D"],
-)
-
 
 def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
     """Konversi warna hex (#RRGGBB) menjadi tuple RGB (0-255)."""
@@ -47,24 +31,22 @@ def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
     return int(cleaned[0:2], 16), int(cleaned[2:4], 16), int(cleaned[4:6], 16)
 
 
-@st.cache_resource(show_spinner=False)
-def _load_keras_model_cached(model_path_str: str) -> Any:
+@st.cache_resource(show_spinner=False, max_entries=1)
+def _load_keras_model_cached(model_path_str: str, mtime_ns: int, size: int) -> Any:
     """Muat model Keras sekali dan cache sebagai resource Streamlit."""
     import tensorflow as tf
 
-    path = Path(model_path_str)
-    if not path.is_file():
-        raise FileNotFoundError(
-            f"Berkas model tidak ditemukan di '{path}'. Pastikan '{path.name}' tersedia di folder models/."
-        )
-    return tf.keras.models.load_model(str(path), compile=False)
+    return tf.keras.models.load_model(model_path_str, compile=False)
 
 
 def load_model_safe(model_path: Path | None = None) -> tuple[Any | None, str | None]:
     """Muat model U-Net secara aman; kembalikan (model, pesan_error) tanpa crash."""
     target_path = model_path or get_model_path()
     try:
-        model = _load_keras_model_cached(str(target_path))
+        if not target_path.is_file():
+            return None, f"Berkas model tidak ditemukan di '{target_path}'. Pastikan '{target_path.name}' tersedia di folder models/."
+        stat = target_path.stat()
+        model = _load_keras_model_cached(str(target_path), stat.st_mtime_ns, stat.st_size)
         return model, None
     except FileNotFoundError as exc:
         return None, str(exc)
@@ -135,6 +117,11 @@ def _to_rgb_pil(img: Image.Image | np.ndarray) -> Image.Image:
 
 def _read_tiff_with_rasterio(file_bytes: bytes) -> tuple[Image.Image, dict[str, Any]]:
     """Baca TIFF/GeoTIFF memakai rasterio (ambil 3 band pertama & ekstrak georeferensi)."""
+    from rasterio.errors import NotGeoreferencedWarning
+    from rasterio.io import MemoryFile
+    from rasterio.transform import Affine
+    from rasterio.warp import transform_bounds
+
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", NotGeoreferencedWarning)
         with MemoryFile(file_bytes) as memfile:
@@ -319,6 +306,8 @@ def to_mask(
 
 def compute_stats(mask: np.ndarray, px_size: float | None = None) -> dict[str, Any]:
     """Hitung statistik area longsor dan jumlah blob (scipy.ndimage.label)."""
+    from scipy import ndimage
+
     mask_bool = np.asarray(mask) > 0
     total_pixels = int(mask_bool.size)
     landslide_pixels = int(mask_bool.sum())
@@ -414,15 +403,22 @@ def create_overlay_rgba(
 
 def create_heatmap_bytes(prob: np.ndarray, dpi: int = 150) -> bytes:
     """Render peta probabilitas sigmoid dengan colormap sederhana + colorbar menjadi bytes PNG."""
+    from matplotlib.colors import LinearSegmentedColormap
+    from matplotlib.figure import Figure
+
+    cmap = LinearSegmentedColormap.from_list(
+        "minimal_landslide", ["#F7F8FA", "#FCD34D", "#F97316", "#E5484D"]
+    )
     prob_arr = np.clip(np.asarray(prob, dtype=np.float32), 0.0, 1.0)
     h, w = prob_arr.shape
     aspect = w / max(h, 1)
     fig_h = 4.2
     fig_w = max(4.2, min(6.2, fig_h * aspect + 0.9))
 
-    fig, ax = plt.subplots(figsize=(fig_w, fig_h), dpi=dpi)
+    fig = Figure(figsize=(fig_w, fig_h), dpi=dpi)
+    ax = fig.subplots()
     fig.patch.set_facecolor("#FFFFFF")
-    im = ax.imshow(prob_arr, cmap=_HEATMAP_CMAP, vmin=0.0, vmax=1.0, interpolation="bilinear")
+    im = ax.imshow(prob_arr, cmap=cmap, vmin=0.0, vmax=1.0, interpolation="bilinear")
     ax.set_axis_off()
 
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
@@ -432,7 +428,6 @@ def create_heatmap_bytes(prob: np.ndarray, dpi: int = 150) -> bytes:
 
     buf = io.BytesIO()
     fig.savefig(buf, format="png", bbox_inches="tight", pad_inches=0.08, facecolor="#FFFFFF")
-    plt.close(fig)
     buf.seek(0)
     return buf.getvalue()
 
