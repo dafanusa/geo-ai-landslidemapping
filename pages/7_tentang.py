@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from html import escape
+
 import streamlit as st
 
-from core.config import IMG_SIZE, MODEL_FILENAME, TRAINING_DATASET_INFO
+from core.config import DEVELOPERS, IMG_SIZE, MODEL_FILENAME, TRAINING_DATASET_INFO
 from core.ui import render_disclaimer, render_metric_card, render_page_header
 
 render_page_header(
@@ -87,3 +89,26 @@ with c_right:
     )
 
 render_disclaimer(include_other_region_warning=False)
+
+st.html(f"""
+    <section class="research-team" aria-labelledby="team-title">
+        <h2 id="team-title">Tim penelitian</h2>
+        <div class="team-members">
+            <div>
+                <span>Peneliti</span>
+                <strong>{escape(DEVELOPERS[0])}</strong>
+                <small>NIM 202310370311119</small>
+            </div>
+            <div>
+                <span>Peneliti</span>
+                <strong>{escape(DEVELOPERS[1])}</strong>
+                <small>NIM 202310370311277</small>
+            </div>
+            <div>
+                <span>Dosen pengampu</span>
+                <strong>Dr. Ir. Agus Eko Minarno</strong>
+                <small>S.Kom., M.Kom., IPM.</small>
+            </div>
+        </div>
+    </section>
+""")
