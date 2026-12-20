@@ -200,6 +200,11 @@ header[data-testid="stHeader"] {
 .steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 36px; }
 .step-number { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 700; color: var(--ochre); }
 .steps > :not(:last-child) .step-number::after { content: ""; flex: 1; border-top: 1px dashed #cdb979; }
+.stApp [class*="st-key-pair-"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stApp [class*="st-key-pair-"] img { aspect-ratio: auto 1; }
 .stApp .st-key-start-analysis {
     background-color: var(--navy-dark);
     padding: 40px;
@@ -299,6 +304,7 @@ header[data-testid="stHeader"] {
 /* Tablet */
 @media (max-width: 1000px) {
     .stApp .st-key-features, .steps { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .stApp .stColumn:has([class*="st-key-pair-"]) { flex: 1 1 100%; width: 100%; }
     .st-key-hero > div > .stHorizontalBlock, .st-key-site-footer > div > .stHorizontalBlock { gap: 24px; }
     .stApp .st-key-hero-actions .stPageLink a { padding: 10px 12px; }
     .stApp .hero-copy h1 { font-size: clamp(34px,4.5vw,44px); }
@@ -363,7 +369,6 @@ header[data-testid="stHeader"] {
         text-align: center;
     }
     .stApp [data-testid="stFileUploaderDropzoneInstructions"] span { white-space: normal; }
-    .stApp [class*="st-key-pair-"] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
     .st-key-features [class*="st-key-feature-"]:hover { transform: none; }
